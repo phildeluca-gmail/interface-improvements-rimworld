@@ -30,6 +30,7 @@ namespace InterfaceChanges.Roofs
         private static readonly List<IntVec3> candidates = new List<IntVec3>();
         private static int gridHash;
         private static int lastGridCheckFrame;
+        private static int lastWarnFrame = -10000;
         private static readonly List<Building> holders = new List<Building>();
 
         public SupportedRoofOverlay(Game game)
@@ -64,6 +65,7 @@ namespace InterfaceChanges.Roofs
             for (int i = 0; i < candidates.Count; i++)
             {
                 IntVec3 c = candidates[i];
+                if (!c.InBounds(m)) return h;
                 h = h * 31 + (c.Roofed(m) ? 1 : 0) + (m.areaManager.NoRoof[c] ? 2 : 0);
             }
             return h;
@@ -73,6 +75,9 @@ namespace InterfaceChanges.Roofs
         {
             if (combined != null) Object.Destroy(combined);
             combined = null;
+            // Cleared before the early return so a rebuild on a new map with nothing selected
+            // does not leave the previous map's cells for GridHash to read.
+            candidates.Clear();
             if (holders.Count == 0) return;
             if (ringMaterial == null)
             {
@@ -183,7 +188,7 @@ namespace InterfaceChanges.Roofs
             {
                 int sig = Collect(m);
                 bool gridChanged = false;
-                if (sig != 0 && Time.frameCount - lastGridCheckFrame >= 60)
+                if (sig != 0 && m == cachedMap && Time.frameCount - lastGridCheckFrame >= 60)
                 {
                     lastGridCheckFrame = Time.frameCount;
                     gridChanged = GridHash(m) != gridHash;
@@ -200,7 +205,13 @@ namespace InterfaceChanges.Roofs
             {
                 if (combined != null) Object.Destroy(combined);
                 combined = null;
-                Logger.Warning("Supported roof overlay failed: " + e);
+                signature = 0;
+                cachedMap = null;
+                if (Time.frameCount - lastWarnFrame >= 600)
+                {
+                    lastWarnFrame = Time.frameCount;
+                    Logger.Warning("Supported roof overlay failed: " + e);
+                }
             }
         }
     }

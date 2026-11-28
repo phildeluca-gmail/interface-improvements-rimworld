@@ -26,6 +26,8 @@ namespace InterfaceChanges.Core
             ResourceReadoutShiftPatch.Apply(harmony);
             PlaySettingsIconsPatch.Apply(harmony);
             SaveAndExitButtonPatch.Apply(harmony);
+            TraderLetterPatch.Apply(harmony);
+            TabCyclePatch.Apply(harmony);
             InterfaceChanges.MessageKinds.MessageFilter.Apply(harmony);
             Utility.DropButtonCompat.Evaluate();
             Logger.Info("Loaded.");

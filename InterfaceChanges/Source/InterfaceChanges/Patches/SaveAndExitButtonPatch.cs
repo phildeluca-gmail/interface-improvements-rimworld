@@ -10,19 +10,19 @@ namespace InterfaceChanges.Patches
 {
     // Prefix on Verse.OptionListingUtility.DrawOptionListing(Rect, List<ListableOption>), which draws
     // the Esc menu list (MainMenuDrawer.DoMainMenuControls builds the list as a local, so it cannot be
-    // patched there). Inserts "Save and exit" after the vanilla "Save" option. The Esc menu is
+    // patched there). Inserts "Save and Quit to OS" after the vanilla "Save" option. The Esc menu is
     // recognised by holding both the "Save" and "Quit to OS" options while a game is running.
     // Applied by hand so a missing target is logged. ii-architecture.md section 35.
     public static class SaveAndExitButtonPatch
     {
-        private const string ButtonLabel = "Save and exit";
+        private const string ButtonLabel = "Save and Quit to OS";
 
         public static void Apply(Harmony harmony)
         {
             var target = AccessTools.DeclaredMethod(typeof(OptionListingUtility), nameof(OptionListingUtility.DrawOptionListing));
             if (target == null)
             {
-                Logger.Warning("SaveAndExitButtonPatch: OptionListingUtility.DrawOptionListing not found, the Save and exit button will not be added.");
+                Logger.Warning("SaveAndExitButtonPatch: OptionListingUtility.DrawOptionListing not found, the Save and Quit to OS button will not be added.");
                 return;
             }
             harmony.Patch(target, prefix: new HarmonyMethod(AccessTools.Method(typeof(SaveAndExitButtonPatch), nameof(Prefix))));
