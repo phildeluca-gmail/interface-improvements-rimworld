@@ -32,6 +32,9 @@ namespace InterfaceChanges.Core
         public bool showTableRadius = false;
         public bool showRoofSupport = false;
 
+        // ii-architecture.md section 41.
+        public bool forbiddenStructuresAlertEnabled = true;
+
         public override void ExposeData()
         {
             base.ExposeData();
@@ -43,6 +46,7 @@ namespace InterfaceChanges.Core
             if (billSets == null) billSets = new List<BillSet>();
             Scribe_Values.Look(ref showTableRadius, "showTableRadius", false);
             Scribe_Values.Look(ref showRoofSupport, "showRoofSupport", false);
+            Scribe_Values.Look(ref forbiddenStructuresAlertEnabled, "forbiddenStructuresAlertEnabled", true);
             Scribe_Values.Look(ref filterMessages, "filterMessages", true);
             Scribe_Collections.Look(ref messageKinds, "messageKinds", LookMode.Deep);
             if (messageKinds == null) messageKinds = new List<InterfaceChanges.MessageKinds.MessageKindEntry>();
@@ -54,6 +58,8 @@ namespace InterfaceChanges.Core
             listing.Begin(inRect);
             listing.CheckboxLabeled("Drop everything keeps equipped weapons", ref keepEquippedWeapons,
                 "On (default): the weapon a pawn is holding stays in their hands; everything else is dropped. Weapons carried in the inventory are still dropped. Off: the equipped weapon is dropped too.");
+            listing.CheckboxLabeled("Forbidden structures alert", ref forbiddenStructuresAlertEnabled,
+                "Adds an alert counting forbidden blueprints, frames and buildings of your faction on every home map. Click it to jump through them.");
             listing.GapLine();
             bool wasOn = enlargeCurrentMapGroup;
             float wasPercent = mapGroupSizePercent;
