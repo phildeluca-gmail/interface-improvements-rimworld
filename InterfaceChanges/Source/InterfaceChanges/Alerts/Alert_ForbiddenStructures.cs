@@ -10,8 +10,8 @@ using Logger = InterfaceChanges.Utility.Logger;
 namespace InterfaceChanges.Alerts
 {
     // ii-architecture.md section 41. One alert in the right-edge stack: "Forbidden
-    // structures: N", covering blueprints, frames and buildings of the player's
-    // faction that are forbidden, on every player home map. Vanilla's Alert.OnClick
+    // blueprints: N", covering forbidden blueprints and frames (half-built) of the
+    // player's faction on every player home map; no built buildings, no doors. Vanilla's Alert.OnClick
     // does the click-through across maps, so no patch is needed; AlertsReadout finds
     // Alert subclasses by reflection.
     public class Alert_ForbiddenStructures : Alert
@@ -23,7 +23,6 @@ namespace InterfaceChanges.Alerts
         {
             ThingRequestGroup.Blueprint,
             ThingRequestGroup.BuildingFrame,
-            ThingRequestGroup.BuildingArtificial
         };
 
         private readonly List<Thing> culprits = new List<Thing>();
@@ -39,12 +38,12 @@ namespace InterfaceChanges.Alerts
 
         public override string GetLabel()
         {
-            return "Forbidden structures: " + culprits.Count;
+            return "Forbidden blueprints: " + culprits.Count;
         }
 
         public override TaggedString GetExplanation()
         {
-            var sb = new StringBuilder("Forbidden blueprints, frames and buildings:\n");
+            var sb = new StringBuilder("Forbidden blueprints and frames (half-built):\n");
             foreach (var mapGroup in culprits.GroupBy(t => t.Map))
             {
                 sb.Append("\n").Append(MapLabel(mapGroup.Key)).Append(": ");
@@ -86,7 +85,7 @@ namespace InterfaceChanges.Alerts
             int index = AccessTools.FieldRefAccess<Alert, int>("jumpToTargetCycleIndex")(this);
             var selected = Find.Selector.SingleSelectedObject as Thing;
             bool right = UnityEngine.Event.current != null && UnityEngine.Event.current.button == 1;
-            Logger.Info("ALERT Forbidden structures clicked (" + (right ? "right" : "left") + "): "
+            Logger.Info("ALERT Forbidden blueprints clicked (" + (right ? "right" : "left") + "): "
                 + culprits.Count + " things, index " + index + ", selected " + (selected != null ? Describe(selected) : "none"));
         }
 
@@ -99,7 +98,8 @@ namespace InterfaceChanges.Alerts
             for (int i = culprits.Count - 1; i >= 0; i--)
             {
                 Thing t = culprits[i];
-                if (t.Spawned && !t.Destroyed)
+                // Same test the full scan uses: player faction, on a player home map.
+                if ((t is Blueprint || t is Frame) && t.Spawned && !t.Destroyed && t.Faction == Faction.OfPlayer && t.Map != null && t.Map.IsPlayerHome)
                 {
                     CompForbiddable comp = t.TryGetComp<CompForbiddable>();
                     if (comp != null && comp.Forbidden) continue;
@@ -123,8 +123,8 @@ namespace InterfaceChanges.Alerts
                     for (int i = 0; i < list.Count; i++)
                     {
                         Thing t = list[i];
-                        if (t.Faction != Faction.OfPlayer) continue;
-                        // Null for a wall: its def has no CompForbiddable.
+                        if (!(t is Blueprint || t is Frame) || t.Faction != Faction.OfPlayer) continue;
+                        // Generated blueprint and frame defs all carry CompForbiddable; null-check kept for modded classes.
                         CompForbiddable comp = t.TryGetComp<CompForbiddable>();
                         if (comp == null || !comp.Forbidden) continue;
                         if (seen.Add(t.thingIDNumber)) culprits.Add(t);
@@ -161,11 +161,11 @@ namespace InterfaceChanges.Alerts
             if (joined.Count > 0 || left.Count > 0)
             {
                 if (!wasUp && culprits.Count > 0)
-                    Logger.Info("ALERT Forbidden structures start: " + culprits.Count + ", joined " + Names(joined));
+                    Logger.Info("ALERT Forbidden blueprints start: " + culprits.Count + ", joined " + Names(joined));
                 else if (culprits.Count == 0)
-                    Logger.Info("ALERT Forbidden structures end: " + previous.Count + " -> 0, left " + Names(left));
+                    Logger.Info("ALERT Forbidden blueprints end: " + previous.Count + " -> 0, left " + Names(left));
                 else
-                    Logger.Info("ALERT Forbidden structures changed: " + previous.Count + " -> " + culprits.Count
+                    Logger.Info("ALERT Forbidden blueprints changed: " + previous.Count + " -> " + culprits.Count
                         + (joined.Count > 0 ? ", joined " + Names(joined) : "") + (left.Count > 0 ? ", left " + Names(left) : ""));
             }
 
@@ -176,7 +176,7 @@ namespace InterfaceChanges.Alerts
 
         private void End(string why)
         {
-            Logger.Info("ALERT Forbidden structures end: " + why);
+            Logger.Info("ALERT Forbidden blueprints end: " + why);
             culprits.Clear();
             previous.Clear();
             wasUp = false;

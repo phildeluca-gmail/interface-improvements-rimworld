@@ -58,8 +58,8 @@ namespace InterfaceChanges.Core
             listing.Begin(inRect);
             listing.CheckboxLabeled("Drop everything keeps equipped weapons", ref keepEquippedWeapons,
                 "On (default): the weapon a pawn is holding stays in their hands; everything else is dropped. Weapons carried in the inventory are still dropped. Off: the equipped weapon is dropped too.");
-            listing.CheckboxLabeled("Forbidden structures alert", ref forbiddenStructuresAlertEnabled,
-                "Adds an alert counting forbidden blueprints, frames and buildings of your faction on every home map. Click it to jump through them.");
+            listing.CheckboxLabeled("Forbidden blueprints alert", ref forbiddenStructuresAlertEnabled,
+                "Adds an alert counting forbidden blueprints and frames (half-built) of your faction on every home map. Click it to jump through them.");
             listing.GapLine();
             bool wasOn = enlargeCurrentMapGroup;
             float wasPercent = mapGroupSizePercent;

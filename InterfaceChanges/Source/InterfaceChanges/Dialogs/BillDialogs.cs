@@ -26,6 +26,7 @@ namespace InterfaceChanges.Dialogs
             this.onAccept = onAccept;
             forcePause = true;
             doCloseX = true;
+            closeOnAccept = false; // else Window closes on Enter before our handler saves
             closeOnClickedOutside = false;
             absorbInputAroundWindow = true;
         }
@@ -48,6 +49,8 @@ namespace InterfaceChanges.Dialogs
             }
             bool enter = Event.current.type == EventType.KeyDown
                 && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter);
+            // Consume it, as vanilla Dialog_Rename does, so nothing else acts on the same Enter.
+            if (enter) Event.current.Use();
             if (Widgets.ButtonText(new Rect(0f, inRect.height - 32f, inRect.width, 32f), "OK") || enter)
             {
                 string trimmed = (text ?? "").Trim();

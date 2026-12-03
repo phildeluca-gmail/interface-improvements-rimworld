@@ -37,7 +37,7 @@ namespace InterfaceChanges.Patches
 
             // Which group is being drawn: injected per entry in the draw loop.
             Patch(harmony, "ColonistBar.ColonistBarOnGUI", AccessTools.DeclaredMethod(typeof(ColonistBar), "ColonistBarOnGUI"),
-                transpiler: nameof(OnGuiTranspiler));
+                transpiler: nameof(OnGuiTranspiler), finalizer: nameof(ClearContextFinalizer));
 
             // Hit-testing: size read per entry instead of once.
             Patch(harmony, "ColonistBar.TryGetEntryAt", AccessTools.DeclaredMethod(typeof(ColonistBar), "TryGetEntryAt"),
@@ -187,6 +187,14 @@ namespace InterfaceChanges.Patches
         public static void RestoreFinalizer(int __state)
         {
             ColonistBarSizing.SetCurrentGroup(__state);
+        }
+
+        // Finalizer on ColonistBarOnGUI: the transpiler clears the group context only
+        // at a normal return, so this clears it when the method throws too. Returns
+        // void, so the exception still propagates as before.
+        public static void ClearContextFinalizer()
+        {
+            ColonistBarSizing.ClearContext();
         }
 
         public static void MapSwitchPostfix()

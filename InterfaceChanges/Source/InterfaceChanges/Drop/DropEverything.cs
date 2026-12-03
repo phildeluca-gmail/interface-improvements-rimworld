@@ -158,6 +158,10 @@ namespace InterfaceChanges.Drop
                         namesInventory.Add(thing.stackCount > 1 ? thing.LabelShortCap + " x" + thing.stackCount : thing.LabelShortCap);
                         LogStarted(ref startedLogged, orderId, pawn, job);
                     }
+                    else
+                    {
+                        namesRefused.Add(thing.LabelShortCap + " (drop-inventory refused)");
+                    }
                 }
             }
 
