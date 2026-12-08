@@ -80,6 +80,20 @@ namespace InterfaceChanges.Bindings
                 return;
             }
 
+            // Orders panel open: Uninstall's key selects the Uninstall designator
+            // (it is not a button in that panel, vanilla only offers it as a
+            // gizmo on a selected building).
+            if (GeneratedKeys.Uninstall != null && window.selectedDesPanel != null
+                && window.selectedDesPanel.def.defName == "Orders" && !window.QuickSearchWidgetFocused
+                && GeneratedKeys.Uninstall.KeyDownEvent)
+            {
+                Designator_Uninstall uninstall = Find.ReverseDesignatorDatabase.Get<Designator_Uninstall>() ?? new Designator_Uninstall();
+                Logger.Info("Hotkey " + GeneratedKeys.Uninstall.MainKeyLabel + " pressed: Uninstall designator selected from the Orders panel.");
+                e.Use();
+                Find.DesignatorManager.Select(uninstall);
+                return;
+            }
+
             foreach (KeyValuePair<DesignationCategoryDef, KeyBindingDef> pair in GeneratedKeys.Categories)
             {
                 if (!pair.Value.KeyDownEvent)

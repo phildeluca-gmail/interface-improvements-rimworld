@@ -17,6 +17,9 @@ namespace InterfaceChanges.Bindings
 
         public static readonly List<KeyValuePair<DesignationCategoryDef, KeyBindingDef>> Categories
             = new List<KeyValuePair<DesignationCategoryDef, KeyBindingDef>>();
+
+        // Uninstall's key in the Orders panel; null if there is no Orders panel.
+        public static KeyBindingDef Uninstall;
     }
 
     // Startup pass, ic-architecture.md section 3. Gives every main tab, architect
@@ -135,41 +138,45 @@ namespace InterfaceChanges.Bindings
                     "Development", "Game", "GameMapCamera", "Architect", "MainTabs", "IC_MainTabs", "IC_ArchitectCategories");
                 var taken = new HashSet<KeyCode>(archBase);
                 List<Designator> designators = cat.AllResolvedDesignators;
+
+                // Orders panel, ordered 2026-12-06: Mine answers to M and Uninstall
+                // to U while the panel is open. Vanilla (verified in
+                // lib\Assembly-CSharp.dll and Core KeyBindings.xml) gives Mine
+                // Misc10 (L), Slaughter Misc7 (M) and Unforbid Misc6 (U), and
+                // Designator_Uninstall is not in this panel at all - it is a
+                // reverse designator (ReverseDesignatorDatabase, Misc12 = P), so
+                // the old "Uninstall gets U" loop never saw it. Mine takes M here;
+                // whoever holds M or U in this panel loses it and goes through the
+                // normal pick below; Uninstall's U is fired by HotkeyComponent.
+                var displaced = new Dictionary<Designator, string>();
+                if (cat.defName == "Orders")
+                {
+                    foreach (Designator d in designators)
+                    {
+                        if (d is Designator_Mine)
+                        {
+                            d.hotKey = null;
+                        }
+                        else if (d.hotKey != null)
+                        {
+                            HashSet<KeyCode> own = EffectiveKeys(d.hotKey, prefs);
+                            if (own.Contains(KeyCode.M) || own.Contains(KeyCode.U))
+                            {
+                                displaced[d] = d.hotKey.MainKeyLabel;
+                                d.hotKey = null;
+                            }
+                        }
+                    }
+
+                    taken.Add(KeyCode.M);
+                    taken.Add(KeyCode.U);
+                }
+
                 foreach (Designator d in designators)
                 {
                     if (d.hotKey != null)
                     {
                         AddKeys(taken, d.hotKey, prefs);
-                    }
-                }
-
-                // Uninstall gets U (ordered 2026-11-16) before the other options
-                // can take it. If U is already used in this panel it stays
-                // unbound and one line says what holds U. Vanilla's own
-                // constructor gives Designator_Uninstall KeyBindingDefOf.Misc12
-                // (verified in lib\Assembly-CSharp.dll), which is never altered,
-                // so that case gets its own line.
-                bool uninstallWantsU = false;
-                foreach (Designator d in designators)
-                {
-                    if (d is Designator_Uninstall && d.hotKey != null)
-                    {
-                        Logger.Info("Uninstall hotkey: Uninstall in " + cat.LabelCap + " already has its own binding " + d.hotKey.defName + " (" + d.hotKey.MainKeyLabel + "), left as it is; U not assigned.");
-                        break;
-                    }
-
-                    if (d is Designator_Uninstall)
-                    {
-                        if (taken.Add(KeyCode.U))
-                        {
-                            uninstallWantsU = true;
-                        }
-                        else
-                        {
-                            Logger.Info("Uninstall hotkey: U is taken in " + cat.LabelCap + ", left unbound. U is used by " + WhoHas(KeyCode.U, prefs, generated) + ".");
-                        }
-
-                        break;
                     }
                 }
 
@@ -206,16 +213,19 @@ namespace InterfaceChanges.Bindings
 
                     optsTotal++;
                     KeyCode key;
-                    if (d is Designator_Uninstall)
+                    if (cat.defName == "Orders" && d is Designator_Mine)
                     {
-                        // only the first Uninstall in the panel gets U
-                        key = uninstallWantsU ? KeyCode.U : KeyCode.None;
-                        uninstallWantsU = false;
-                        if (key != KeyCode.None) Logger.Info("Uninstall hotkey: U assigned in " + cat.LabelCap + ".");
+                        key = KeyCode.M;
+                        Logger.Info("Orders hotkeys: Mine assigned M (vanilla was L).");
                     }
                     else
                     {
                         key = Pick(label, taken);
+                        if (displaced.TryGetValue(d, out string was))
+                        {
+                            Logger.Info("Orders hotkeys: " + label + " lost " + was + " to Mine/Uninstall, now "
+                                + (key != KeyCode.None ? key.ToString() : "unbound (no free key)") + ".");
+                        }
                     }
 
                     KeyBindingDef kb = MakeDef("IC_Des_" + cat.defName + "_" + uniqueId, cat.LabelCap + ": " + label, optCat, key);
@@ -223,6 +233,16 @@ namespace InterfaceChanges.Bindings
                     d.hotKey = kb;
                     if (key != KeyCode.None) optsBound++; else unbound.Add("option " + label + " (" + cat.LabelCap + ")" + Why(label));
                 }
+            }
+
+            // Uninstall's own binding for the Orders panel (fired by HotkeyComponent).
+            DesignationCategoryDef orders = DefDatabase<DesignationCategoryDef>.GetNamedSilentFail("Orders");
+            if (orders != null)
+            {
+                KeyBindingCategoryDef ordCat = DefDatabase<KeyBindingCategoryDef>.GetNamedSilentFail("IC_Arch_Orders");
+                GeneratedKeys.Uninstall = MakeDef("IC_Des_Orders_Uninstall", orders.LabelCap + ": Uninstall", ordCat, KeyCode.U);
+                generated.Add(GeneratedKeys.Uninstall);
+                Logger.Info("Orders hotkeys: Uninstall assigned U while the Orders panel is open.");
             }
 
             // Register, then restore anything the player saved.
@@ -288,6 +308,24 @@ namespace InterfaceChanges.Bindings
             }
 
             return " [label has no usable letter]";
+        }
+
+        // The keys a binding answers to now: the player's saved ones if any, else the defaults.
+        private static HashSet<KeyCode> EffectiveKeys(KeyBindingDef def, KeyPrefsData prefs)
+        {
+            var set = new HashSet<KeyCode>();
+            if (prefs.keyPrefs.TryGetValue(def, out KeyBindingData data))
+            {
+                set.Add(data.keyBindingA);
+                set.Add(data.keyBindingB);
+            }
+            else
+            {
+                set.Add(def.defaultKeyCodeA);
+                set.Add(def.defaultKeyCodeB);
+            }
+
+            return set;
         }
 
         private static void AddKeys(HashSet<KeyCode> set, KeyBindingDef def, KeyPrefsData prefs)
