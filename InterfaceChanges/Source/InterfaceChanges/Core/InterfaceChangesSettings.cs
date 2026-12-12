@@ -35,6 +35,9 @@ namespace InterfaceChanges.Core
         // ii-architecture.md section 41.
         public bool forbiddenStructuresAlertEnabled = true;
 
+        // ii-architecture.md section 44, Q181.8-A: default on.
+        public bool showUnassignedParts = true;
+
         public override void ExposeData()
         {
             base.ExposeData();
@@ -47,6 +50,7 @@ namespace InterfaceChanges.Core
             Scribe_Values.Look(ref showTableRadius, "showTableRadius", false);
             Scribe_Values.Look(ref showRoofSupport, "showRoofSupport", false);
             Scribe_Values.Look(ref forbiddenStructuresAlertEnabled, "forbiddenStructuresAlertEnabled", true);
+            Scribe_Values.Look(ref showUnassignedParts, "showUnassignedParts", true);
             Scribe_Values.Look(ref filterMessages, "filterMessages", true);
             Scribe_Collections.Look(ref messageKinds, "messageKinds", LookMode.Deep);
             if (messageKinds == null) messageKinds = new List<InterfaceChanges.MessageKinds.MessageKindEntry>();
@@ -60,6 +64,8 @@ namespace InterfaceChanges.Core
                 "On (default): the weapon a pawn is holding stays in their hands; everything else is dropped. Weapons carried in the inventory are still dropped. Off: the equipped weapon is dropped too.");
             listing.CheckboxLabeled("Forbidden blueprints alert", ref forbiddenStructuresAlertEnabled,
                 "Adds an alert counting forbidden blueprints and frames (half-built) of your faction on every home map. Click it to jump through them.");
+            listing.CheckboxLabeled("Show unassigned replacement parts in the operation menu", ref showUnassignedParts,
+                "Adds \"(N unassigned)\" to install-bionic/prosthetic/implant operations: matching items on the map minus operations already queued for that recipe.");
             listing.GapLine();
             bool wasOn = enlargeCurrentMapGroup;
             float wasPercent = mapGroupSizePercent;

@@ -46,6 +46,9 @@ namespace InterfaceChanges.Bindings
 
         public override void GameComponentOnGUI()
         {
+            // One bool check when idle; writes the operation menu's log line.
+            InterfaceChanges.Patches.SurgeryUnassignedPartsPatch.FlushSummary();
+
             Event e = Event.current;
             if (e == null || e.type != EventType.KeyDown || e.keyCode == KeyCode.None)
             {

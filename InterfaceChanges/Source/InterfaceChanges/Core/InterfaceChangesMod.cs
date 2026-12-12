@@ -18,6 +18,8 @@ namespace InterfaceChanges.Core
             Harmony harmony = new Harmony("phildeluca.interfacechanges");
             harmony.PatchAll();
             SelectionNamesPatch.Apply(harmony);
+            SurgeryUnassignedPartsPatch.Apply(harmony);
+            WorkerListPatches.Apply(harmony);
             TabLabelPatch.Apply(harmony);
             NeedsSocialPatch.Apply(harmony);
             AssignScrollPatch.Apply(harmony);
