@@ -38,6 +38,9 @@ namespace InterfaceChanges.Core
         // ii-architecture.md section 44, Q181.8-A: default on.
         public bool showUnassignedParts = true;
 
+        // ii-architecture.md section 28.5, Q68.5: default on.
+        public bool assignOwnerFromMenu = true;
+
         public override void ExposeData()
         {
             base.ExposeData();
@@ -51,6 +54,7 @@ namespace InterfaceChanges.Core
             Scribe_Values.Look(ref showRoofSupport, "showRoofSupport", false);
             Scribe_Values.Look(ref forbiddenStructuresAlertEnabled, "forbiddenStructuresAlertEnabled", true);
             Scribe_Values.Look(ref showUnassignedParts, "showUnassignedParts", true);
+            Scribe_Values.Look(ref assignOwnerFromMenu, "assignOwnerFromMenu", true);
             Scribe_Values.Look(ref filterMessages, "filterMessages", true);
             Scribe_Collections.Look(ref messageKinds, "messageKinds", LookMode.Deep);
             if (messageKinds == null) messageKinds = new List<InterfaceChanges.MessageKinds.MessageKindEntry>();
@@ -66,6 +70,8 @@ namespace InterfaceChanges.Core
                 "Adds an alert counting forbidden blueprints and frames (half-built) of your faction on every home map. Click it to jump through them.");
             listing.CheckboxLabeled("Show unassigned replacement parts in the operation menu", ref showUnassignedParts,
                 "Adds \"(N unassigned)\" to install-bionic/prosthetic/implant operations: matching items on the map minus operations already queued for that recipe.");
+            listing.CheckboxLabeled("Right-click a bed to assign the selected pawn as owner", ref assignOwnerFromMenu,
+                "With one pawn selected, right-clicking a bed with a free sleeping slot offers to make that pawn an owner. Greyed with the reason when the pawn cannot own it.");
             listing.GapLine();
             bool wasOn = enlargeCurrentMapGroup;
             float wasPercent = mapGroupSizePercent;

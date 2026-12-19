@@ -40,6 +40,12 @@ namespace InterfaceChanges.Patches
                 };
             }
 
+            // Return Books (ii-architecture.md section 46): offered for every selected colonist.
+            if (__instance != null && __instance.IsColonist && !__instance.Dead && __instance.Spawned)
+            {
+                yield return MakeReturnBooks(__instance);
+            }
+
             // Find bed (ii-architecture.md section 22): only when exactly this one
             // pawn is selected, so the click has one pawn's bed to jump to.
             if (__instance != null && __instance.IsColonist && !__instance.Dead
@@ -47,6 +53,28 @@ namespace InterfaceChanges.Patches
             {
                 yield return MakeFindBed(__instance);
             }
+        }
+
+        // Greyed state and tooltip read the whole selection, so every pawn's copy
+        // of the merged button agrees whichever one GizmoGridDrawer shows.
+        // The action only touches its own pawn; the grid runs it for each selected pawn.
+        private static Gizmo MakeReturnBooks(Pawn pawn)
+        {
+            ReturnBooks.CountSelection(out int sel, out int carrying, out int books);
+            var cmd = new Command_Action
+            {
+                defaultLabel = "Return Books",
+                defaultDesc = "Drop every book a selected pawn carries and haul it to a bookcase, or other storage if no bookcase takes it. "
+                    + carrying + " of " + sel + " selected pawn(s) carry " + books + " book(s).",
+                icon = ReturnBooks.Icon,
+                groupKey = 0x49435242, // "ICRB"
+                action = () => ReturnBooks.Queue(pawn)
+            };
+            if (books == 0)
+            {
+                cmd.Disable("No selected pawn carries a book.");
+            }
+            return cmd;
         }
 
         private static Gizmo MakeFindBed(Pawn pawn)

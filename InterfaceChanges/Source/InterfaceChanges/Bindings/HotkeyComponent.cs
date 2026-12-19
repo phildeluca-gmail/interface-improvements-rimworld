@@ -32,6 +32,7 @@ namespace InterfaceChanges.Bindings
         public override void FinalizeInit()
         {
             DropEverything.EndAllForLoad();
+            ReturnBooks.EndAllForLoad();
             InterfaceChanges.Bills.BillTools.ClearClipboard();
         }
 
@@ -41,6 +42,7 @@ namespace InterfaceChanges.Bindings
             if (ticks % 60 == 0)
             {
                 DropEverything.PollOrders();
+                ReturnBooks.PollOrders();
             }
         }
 
