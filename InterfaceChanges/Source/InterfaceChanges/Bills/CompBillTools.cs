@@ -26,6 +26,10 @@ namespace InterfaceChanges.Bills
             if (parent.Faction == Faction.OfPlayer && parent is IBillGiver && parent is Building)
             {
                 yield return new Command_BillTools(parent);
+                if (((IBillGiver)parent).BillStack.Count > 0)
+                {
+                    yield return new Command_ClearWorkers(parent, BillWorkers.AnyToClearInSelection());
+                }
                 if (BillTools.ClipboardCount > 0)
                 {
                     yield return new Command_PasteBills(parent);
