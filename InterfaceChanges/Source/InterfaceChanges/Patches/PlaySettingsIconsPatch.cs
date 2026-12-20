@@ -36,6 +36,8 @@ namespace InterfaceChanges.Patches
 
         public static void Postfix(WidgetRow row, bool worldView)
         {
+            // Colonist bar health boxes icon (section 49): both map and world view, the bar shows in both.
+            if (row != null) Health.HealthBoxes.DrawRowIcon(row);
             if (worldView || row == null) return;
             var settings = InterfaceChangesMod.Settings;
             if (settings == null) return;

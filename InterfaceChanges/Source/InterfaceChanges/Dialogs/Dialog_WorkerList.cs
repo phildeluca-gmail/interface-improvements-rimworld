@@ -63,7 +63,8 @@ namespace InterfaceChanges.Dialogs
         private Vector2 scroll;
         private int lastLiveFrame = -1000;
         private bool picked;
-        private string closeNote = "closed with the X, Escape, or the Close button";
+        private List<FloatMenuOption> groupOptions = new List<FloatMenuOption>();
+        private string closeNote = "closed with the X, Escape, the Close button, or a click outside";
 
         public override Vector2 InitialSize
         {
@@ -94,8 +95,11 @@ namespace InterfaceChanges.Dialogs
             draggable = true;
             resizeable = true;
             closeOnAccept = false;
-            closeOnClickedOutside = false;
-            absorbInputAroundWindow = false;
+            // Bill mode sits on top of the bill's Details window, which closes on
+            // an outside click and absorbs input: without the same two flags a
+            // click on Details would bury this window and then close Details.
+            closeOnClickedOutside = mode == Mode.Bill;
+            absorbInputAroundWindow = mode == Mode.Bill;
         }
 
         // Called from the right-click patch. Logs and tells the player when
@@ -126,26 +130,42 @@ namespace InterfaceChanges.Dialogs
                 + string.Join(", ", g.BillStack.Bills.Where(b => b.ShouldDoNow()).Select(b => b.LabelCap.ToString()).ToArray()) + ".");
         }
 
-        // Called from the bill Worker dropdown entry.
-        public static void OpenForBill(Bill_Production bill)
+        // Called from the bill's Worker button (WorkerListPatches.GeneratorPrefix).
+        // groupOptions are vanilla's own "Any worker / Any slave / ..." entries.
+        // Returns false when the window could not be opened, so vanilla's list shows.
+        public static bool OpenForBill(Bill_Production bill, List<FloatMenuOption> groupOptions)
         {
             Thing t = bill?.billStack?.billGiver as Thing;
             if (t == null || t.MapHeld == null)
             {
                 Logger.Warning("Worker list: the bill has no bill giver on a map, window not opened.");
-                return;
+                return false;
             }
             if (BillUtility.GetWorkgiver(bill.billStack.billGiver) == null)
             {
                 Logger.Warning("Worker list: no work giver found for " + t.LabelShort + ", window not opened.");
-                return;
+                return false;
             }
             CloseExisting();
             var window = new Dialog_WorkerList(Mode.Bill, t, bill);
+            window.groupOptions = groupOptions ?? new List<FloatMenuOption>();
             window.Rebuild();
             Find.WindowStack.Add(window);
             Logger.Info("Worker list opened for bill '" + bill.LabelCap + "' on " + t.LabelShort + ": " + window.shown.Count + " of "
-                + window.allRows.Count + " pawns shown, " + window.allRows.Count(r => r.reason != null) + " greyed.");
+                + window.allRows.Count + " pawns shown, " + window.allRows.Count(r => r.reason != null) + " greyed; kind buttons: "
+                + string.Join(", ", window.groupOptions.Select(o => o.Label).ToArray()) + "; now: " + CurrentRestrictionLabel(bill) + ".");
+            return true;
+        }
+
+        // The label vanilla puts on the Worker button for this bill's restriction.
+        private static string CurrentRestrictionLabel(Bill_Production bill)
+        {
+            if (bill.PawnRestriction != null) return bill.PawnRestriction.LabelShortCap;
+            if (ModsConfig.IdeologyActive && bill.SlavesOnly) return "AnySlave".Translate();
+            if (ModsConfig.BiotechActive && bill.recipe.mechanitorOnlyRecipe) return "AnyMechanitor".Translate();
+            if (ModsConfig.BiotechActive && bill.MechsOnly) return "AnyMech".Translate();
+            if (ModsConfig.BiotechActive && bill.NonMechsOnly) return "AnyNonMech".Translate();
+            return "AnyWorker".Translate();
         }
 
         // One shared window: a new open replaces any worker list still showing.
@@ -217,7 +237,9 @@ namespace InterfaceChanges.Dialogs
                 }
                 else if (ModsConfig.BiotechActive && bill.recipe.mechanitorOnlyRecipe && !MechanitorUtility.IsMechanitor(p))
                 {
-                    // Vanilla's dropdown lists only mechanitors for this recipe.
+                    // Vanilla's dropdown lists only mechanitors for this recipe;
+                    // here the others go last, with the pawns who never can.
+                    row.section = 2;
                     row.reason = "is not a mechanitor";
                 }
                 allRows.Add(row);
@@ -343,26 +365,27 @@ namespace InterfaceChanges.Dialogs
             float y = 34f;
             if (mode == Mode.Bill)
             {
-                string current = bill.PawnRestriction != null ? bill.PawnRestriction.LabelShortCap.ToString() : "any worker";
-                Widgets.Label(new Rect(inRect.width - 400f, 6f, 200f, 26f), "Now: " + current);
-                if (Widgets.ButtonText(new Rect(inRect.width - 196f, 4f, 96f, 26f), "Any worker"))
+                string current = CurrentRestrictionLabel(bill);
+                Widgets.Label(new Rect(inRect.width - 300f, 6f, 300f, 26f), "Now: " + current);
+                // Vanilla's own kind-of-worker entries, run through their own actions.
+                float bx = 0f;
+                foreach (FloatMenuOption option in groupOptions)
                 {
-                    bill.SetAnyPawnRestriction();
-                    Logger.Info("Worker list: bill '" + bill.LabelCap + "' on " + bench.LabelShort + " set to any worker.");
-                    picked = true;
-                    Close();
-                    return;
+                    string label = option.Label;
+                    float w = Mathf.Max(100f, Text.CalcSize(label).x + 24f);
+                    Rect br = new Rect(bx, y, w, 26f);
+                    bx += w + 6f;
+                    if (label == current) Widgets.DrawHighlightSelected(br);
+                    if (Widgets.ButtonText(br, label))
+                    {
+                        option.action();
+                        Logger.Info("Worker list: bill '" + bill.LabelCap + "' on " + bench.LabelShort + " set to '" + label + "' (was '" + current + "').");
+                        picked = true;
+                        Close();
+                        return;
+                    }
                 }
-                bool hasWorker = bill.PawnRestriction != null;
-                if (Widgets.ButtonText(new Rect(inRect.width - 96f, 4f, 96f, 26f), "Clear worker", true, true, hasWorker) && hasWorker)
-                {
-                    Pawn old = bill.PawnRestriction;
-                    bill.SetAnyPawnRestriction();
-                    Logger.Info("Worker list: bill '" + bill.LabelCap + "' on " + bench.LabelShort + " worker " + old.LabelShort + " cleared, now any worker.");
-                    picked = true;
-                    Close();
-                    return;
-                }
+                y += 32f;
             }
             else
             {

@@ -20,6 +20,11 @@ namespace InterfaceChanges.Bindings
 
         // Uninstall's key in the Orders panel; null if there is no Orders panel.
         public static KeyBindingDef Uninstall;
+
+        // Keys for the reverse-designator buttons shown on a selected thing
+        // (ii-architecture.md section 52), by designator type full name.
+        public static readonly Dictionary<string, KeyBindingDef> ReverseButtons
+            = new Dictionary<string, KeyBindingDef>();
     }
 
     // Startup pass, ic-architecture.md section 3. Gives every main tab, architect
@@ -245,6 +250,17 @@ namespace InterfaceChanges.Bindings
                 Logger.Info("Orders hotkeys: Uninstall assigned U while the Orders panel is open.");
             }
 
+            // Buttons on a selected downed raider (section 52). Its own try, so a
+            // failure here cannot cost the keys generated above.
+            try
+            {
+                ReverseButtonKeys.Build(prefs, generated);
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning("Selected-thing button keys failed, none this session: " + ex);
+            }
+
             // Register, then restore anything the player saved.
             var unresolved = AccessTools.Field(typeof(KeyPrefs), "unresolvedBindings").GetValue(null) as Dictionary<string, KeyBindingData>;
             int restored = 0;
@@ -311,7 +327,7 @@ namespace InterfaceChanges.Bindings
         }
 
         // The keys a binding answers to now: the player's saved ones if any, else the defaults.
-        private static HashSet<KeyCode> EffectiveKeys(KeyBindingDef def, KeyPrefsData prefs)
+        internal static HashSet<KeyCode> EffectiveKeys(KeyBindingDef def, KeyPrefsData prefs)
         {
             var set = new HashSet<KeyCode>();
             if (prefs.keyPrefs.TryGetValue(def, out KeyBindingData data))
@@ -328,7 +344,7 @@ namespace InterfaceChanges.Bindings
             return set;
         }
 
-        private static void AddKeys(HashSet<KeyCode> set, KeyBindingDef def, KeyPrefsData prefs)
+        internal static void AddKeys(HashSet<KeyCode> set, KeyBindingDef def, KeyPrefsData prefs)
         {
             set.Add(def.defaultKeyCodeA);
             set.Add(def.defaultKeyCodeB);
@@ -365,7 +381,7 @@ namespace InterfaceChanges.Bindings
             return KeyCode.None;
         }
 
-        private static KeyBindingDef MakeDef(string defName, string label, KeyBindingCategoryDef category, KeyCode key)
+        internal static KeyBindingDef MakeDef(string defName, string label, KeyBindingCategoryDef category, KeyCode key)
         {
             return new KeyBindingDef
             {
@@ -376,7 +392,7 @@ namespace InterfaceChanges.Bindings
             };
         }
 
-        private static KeyBindingCategoryDef MakeCategory(string defName, string label, params string[] conflictsWith)
+        internal static KeyBindingCategoryDef MakeCategory(string defName, string label, params string[] conflictsWith)
         {
             KeyBindingCategoryDef existing = DefDatabase<KeyBindingCategoryDef>.GetNamedSilentFail(defName);
             if (existing != null)

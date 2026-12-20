@@ -34,6 +34,8 @@ namespace InterfaceChanges.Bindings
             DropEverything.EndAllForLoad();
             ReturnBooks.EndAllForLoad();
             InterfaceChanges.Bills.BillTools.ClearClipboard();
+            InterfaceChanges.Patches.MinSurgerySkillPatch.NotifyGameLoaded();
+            InterfaceChanges.Health.HealthBoxes.ResetCache();
         }
 
         public override void GameComponentTick()
@@ -43,6 +45,7 @@ namespace InterfaceChanges.Bindings
             {
                 DropEverything.PollOrders();
                 ReturnBooks.PollOrders();
+                InterfaceChanges.Patches.MinSurgerySkillPatch.Poll();
             }
         }
 

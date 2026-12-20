@@ -41,6 +41,13 @@ namespace InterfaceChanges.Core
         // ii-architecture.md section 28.5, Q68.5: default on.
         public bool assignOwnerFromMenu = true;
 
+        // ii-architecture.md section 49, Q203.4-C/E: default on, also an icon in the play-settings row.
+        public bool showHealthBoxes = true;
+
+        // ii-architecture.md section 47. Colony-wide, 0 = no limit.
+        public int minSurgerySkill = 0;
+        private string minSurgeryBuffer;
+
         public override void ExposeData()
         {
             base.ExposeData();
@@ -55,9 +62,43 @@ namespace InterfaceChanges.Core
             Scribe_Values.Look(ref forbiddenStructuresAlertEnabled, "forbiddenStructuresAlertEnabled", true);
             Scribe_Values.Look(ref showUnassignedParts, "showUnassignedParts", true);
             Scribe_Values.Look(ref assignOwnerFromMenu, "assignOwnerFromMenu", true);
+            Scribe_Values.Look(ref showHealthBoxes, "showHealthBoxes", true);
+            Scribe_Values.Look(ref minSurgerySkill, "minSurgerySkill", 0);
+            minSurgerySkill = Mathf.Clamp(minSurgerySkill, 0, 20);
             Scribe_Values.Look(ref filterMessages, "filterMessages", true);
             Scribe_Collections.Look(ref messageKinds, "messageKinds", LookMode.Deep);
             if (messageKinds == null) messageKinds = new List<InterfaceChanges.MessageKinds.MessageKindEntry>();
+        }
+
+        // Label, slider and number entry kept in step. The change is applied
+        // (and running surgery interrupted) when the window closes.
+        private void DoMinSurgerySkillRow(Listing_Standard listing)
+        {
+            Rect row = listing.GetRect(30f);
+            Rect labelRect = row.LeftPart(0.45f);
+            Rect entryRect = row.RightPart(0.12f);
+            Rect sliderRect = new Rect(labelRect.xMax + 8f, row.y, row.width - labelRect.width - entryRect.width - 16f, row.height);
+            Text.Anchor = TextAnchor.MiddleLeft;
+            Widgets.Label(labelRect, "Minimum surgery skill");
+            Text.Anchor = TextAnchor.UpperLeft;
+            TooltipHandler.TipRegion(row, "The lowest Medicine skill a doctor needs to start a surgery bill, on any patient, animals included, whether by itself or by your order. 0 means no limit. Giving drugs, euthanizing, anesthetizing and tending wounds are not limited. Raising the number and closing this window stops doctors below it who are mid-surgery.");
+            int before = minSurgerySkill;
+            int fromSlider = Mathf.Clamp(Mathf.RoundToInt(Widgets.HorizontalSlider(sliderRect, before, 0f, 20f, true)), 0, 20);
+            if (fromSlider != before)
+            {
+                minSurgerySkill = fromSlider;
+                minSurgeryBuffer = fromSlider.ToString();
+            }
+            // TextFieldNumeric turns an empty or unreadable box into 0 once it loses
+            // focus or the window is reopened; show the current number instead.
+            // The control name is the one TextFieldNumeric gives its box.
+            string boxName = "TextField" + entryRect.y.ToString("F0") + entryRect.x.ToString("F0");
+            if (GUI.GetNameOfFocusedControl() != boxName && !int.TryParse(minSurgeryBuffer, out _))
+            {
+                minSurgeryBuffer = null;
+            }
+            Widgets.TextFieldNumeric(entryRect, ref minSurgerySkill, ref minSurgeryBuffer, 0f, 20f);
+            minSurgerySkill = Mathf.Clamp(minSurgerySkill, 0, 20);
         }
 
         public void DoWindowContents(Rect inRect)
@@ -72,6 +113,11 @@ namespace InterfaceChanges.Core
                 "Adds \"(N unassigned)\" to install-bionic/prosthetic/implant operations: matching items on the map minus operations already queued for that recipe.");
             listing.CheckboxLabeled("Right-click a bed to assign the selected pawn as owner", ref assignOwnerFromMenu,
                 "With one pawn selected, right-clicking a bed with a free sleeping slot offers to make that pawn an owner. Greyed with the reason when the pawn cannot own it.");
+            bool boxesBefore = showHealthBoxes;
+            listing.CheckboxLabeled("Colonist bar health boxes", ref showHealthBoxes,
+                "Red box on a colonist bar entry: a missing part or organ (not fingers, toes or noses). Yellow box: a replacement part as simple as a prosthetic or simpler (peg leg, wooden hand, denture, simple prosthetics). Red wins over yellow. Same switch as the icon at the bottom right.");
+            if (boxesBefore != showHealthBoxes) InterfaceChanges.Health.HealthBoxes.NoteCheckboxChanged(showHealthBoxes);
+            DoMinSurgerySkillRow(listing);
             listing.GapLine();
             bool wasOn = enlargeCurrentMapGroup;
             float wasPercent = mapGroupSizePercent;

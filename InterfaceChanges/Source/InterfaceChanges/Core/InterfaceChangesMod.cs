@@ -1,3 +1,4 @@
+using System;
 using HarmonyLib;
 using InterfaceChanges.Patches;
 using Logger = InterfaceChanges.Utility.Logger;
@@ -16,23 +17,45 @@ namespace InterfaceChanges.Core
         {
             Settings = GetSettings<InterfaceChangesSettings>();
             Harmony harmony = new Harmony("phildeluca.interfacechanges");
-            harmony.PatchAll();
-            SelectionNamesPatch.Apply(harmony);
-            SurgeryUnassignedPartsPatch.Apply(harmony);
-            WorkerListPatches.Apply(harmony);
-            TabLabelPatch.Apply(harmony);
-            NeedsSocialPatch.Apply(harmony);
-            AssignScrollPatch.Apply(harmony);
-            ColonistBarPatches.Apply(harmony);
-            TradeDividerPatches.Apply(harmony);
-            ResourceReadoutShiftPatch.Apply(harmony);
-            PlaySettingsIconsPatch.Apply(harmony);
-            SaveAndExitButtonPatch.Apply(harmony);
-            TraderLetterPatch.Apply(harmony);
-            TabCyclePatch.Apply(harmony);
-            InterfaceChanges.MessageKinds.MessageFilter.Apply(harmony);
-            Utility.DropButtonCompat.Evaluate();
+            // The classes carrying [HarmonyPatch], one at a time: this is what
+            // harmony.PatchAll() does, but one that fails does not stop the rest.
+            foreach (Type type in AccessTools.GetTypesFromAssembly(typeof(InterfaceChangesMod).Assembly))
+            {
+                Safely(type.Name, () => harmony.CreateClassProcessor(type).Patch());
+            }
+            Safely(nameof(SelectionNamesPatch), () => SelectionNamesPatch.Apply(harmony));
+            Safely(nameof(BoardingStatusPatch), () => BoardingStatusPatch.Apply(harmony));
+            Safely(nameof(SurgeryUnassignedPartsPatch), () => SurgeryUnassignedPartsPatch.Apply(harmony));
+            Safely(nameof(MinSurgerySkillPatch), () => MinSurgerySkillPatch.Apply(harmony));
+            Safely(nameof(WorkerListPatches), () => WorkerListPatches.Apply(harmony));
+            Safely(nameof(TabLabelPatch), () => TabLabelPatch.Apply(harmony));
+            Safely(nameof(NeedsSocialPatch), () => NeedsSocialPatch.Apply(harmony));
+            Safely(nameof(AssignScrollPatch), () => AssignScrollPatch.Apply(harmony));
+            Safely(nameof(ColonistBarPatches), () => ColonistBarPatches.Apply(harmony));
+            Safely(nameof(TradeDividerPatches), () => TradeDividerPatches.Apply(harmony));
+            Safely(nameof(ResourceReadoutShiftPatch), () => ResourceReadoutShiftPatch.Apply(harmony));
+            Safely(nameof(PlaySettingsIconsPatch), () => PlaySettingsIconsPatch.Apply(harmony));
+            Safely(nameof(HealthBoxesPatch), () => HealthBoxesPatch.Apply(harmony));
+            Safely(nameof(SaveAndExitButtonPatch), () => SaveAndExitButtonPatch.Apply(harmony));
+            Safely(nameof(TraderLetterPatch), () => TraderLetterPatch.Apply(harmony));
+            Safely(nameof(TabCyclePatch), () => TabCyclePatch.Apply(harmony));
+            Safely("MessageFilter", () => InterfaceChanges.MessageKinds.MessageFilter.Apply(harmony));
+            Safely("DropButtonCompat", Utility.DropButtonCompat.Evaluate);
             Logger.Info("Loaded.");
+        }
+
+        // One patch that throws must not cost the player the whole mod: an
+        // exception out of this constructor leaves RimWorld without the mod.
+        private static void Safely(string name, Action apply)
+        {
+            try
+            {
+                apply();
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning(name + " failed to apply, that feature is off this session; the others carry on. " + ex);
+            }
         }
 
         // Writes ModSettings to disk now; called when a standard bill set
@@ -40,6 +63,14 @@ namespace InterfaceChanges.Core
         public static void SaveSettings()
         {
             LoadedModManager.GetMod<InterfaceChangesMod>().WriteSettings();
+        }
+
+        // RimWorld calls this when the settings window closes; a changed
+        // minimum surgery skill takes effect here, not while the slider moves.
+        public override void WriteSettings()
+        {
+            base.WriteSettings();
+            MinSurgerySkillPatch.NotifySettingsClosed();
         }
 
         public override void DoSettingsWindowContents(Rect inRect)
