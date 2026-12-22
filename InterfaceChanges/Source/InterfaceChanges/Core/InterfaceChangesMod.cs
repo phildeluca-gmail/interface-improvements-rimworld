@@ -27,11 +27,13 @@ namespace InterfaceChanges.Core
             Safely(nameof(BoardingStatusPatch), () => BoardingStatusPatch.Apply(harmony));
             Safely(nameof(SurgeryUnassignedPartsPatch), () => SurgeryUnassignedPartsPatch.Apply(harmony));
             Safely(nameof(MinSurgerySkillPatch), () => MinSurgerySkillPatch.Apply(harmony));
+            Safely(nameof(SolarFlareCountdownPatch), () => SolarFlareCountdownPatch.Apply(harmony));
             Safely(nameof(WorkerListPatches), () => WorkerListPatches.Apply(harmony));
             Safely(nameof(TabLabelPatch), () => TabLabelPatch.Apply(harmony));
             Safely(nameof(NeedsSocialPatch), () => NeedsSocialPatch.Apply(harmony));
             Safely(nameof(AssignScrollPatch), () => AssignScrollPatch.Apply(harmony));
             Safely(nameof(ColonistBarPatches), () => ColonistBarPatches.Apply(harmony));
+            Safely(nameof(ColonistBarCollapsePatch), () => ColonistBarCollapsePatch.Apply(harmony));
             Safely(nameof(TradeDividerPatches), () => TradeDividerPatches.Apply(harmony));
             Safely(nameof(ResourceReadoutShiftPatch), () => ResourceReadoutShiftPatch.Apply(harmony));
             Safely(nameof(PlaySettingsIconsPatch), () => PlaySettingsIconsPatch.Apply(harmony));

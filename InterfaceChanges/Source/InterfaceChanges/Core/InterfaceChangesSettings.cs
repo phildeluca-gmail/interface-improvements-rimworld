@@ -44,6 +44,12 @@ namespace InterfaceChanges.Core
         // ii-architecture.md section 49, Q203.4-C/E: default on, also an icon in the play-settings row.
         public bool showHealthBoxes = true;
 
+        // ii-architecture.md section 54: default on.
+        public bool solarFlareCountdown = true;
+
+        // ii-architecture.md section 55 (Q215.1-A): other maps and caravans shrink to one labelled box. Default on.
+        public bool collapseOtherBarGroups = true;
+
         // ii-architecture.md section 47. Colony-wide, 0 = no limit.
         public int minSurgerySkill = 0;
         private string minSurgeryBuffer;
@@ -63,6 +69,8 @@ namespace InterfaceChanges.Core
             Scribe_Values.Look(ref showUnassignedParts, "showUnassignedParts", true);
             Scribe_Values.Look(ref assignOwnerFromMenu, "assignOwnerFromMenu", true);
             Scribe_Values.Look(ref showHealthBoxes, "showHealthBoxes", true);
+            Scribe_Values.Look(ref solarFlareCountdown, "solarFlareCountdown", true);
+            Scribe_Values.Look(ref collapseOtherBarGroups, "collapseOtherBarGroups", true);
             Scribe_Values.Look(ref minSurgerySkill, "minSurgerySkill", 0);
             minSurgerySkill = Mathf.Clamp(minSurgerySkill, 0, 20);
             Scribe_Values.Look(ref filterMessages, "filterMessages", true);
@@ -117,6 +125,12 @@ namespace InterfaceChanges.Core
             listing.CheckboxLabeled("Colonist bar health boxes", ref showHealthBoxes,
                 "Red box on a colonist bar entry: a missing part or organ (not fingers, toes or noses). Yellow box: a replacement part as simple as a prosthetic or simpler (peg leg, wooden hand, denture, simple prosthetics). Red wins over yellow. Same switch as the icon at the bottom right.");
             if (boxesBefore != showHealthBoxes) InterfaceChanges.Health.HealthBoxes.NoteCheckboxChanged(showHealthBoxes);
+            listing.CheckboxLabeled("Time left on the solar flare notice", ref solarFlareCountdown,
+                "Adds the time left to the solar flare line on the right of the screen. Permanent flares show none.");
+            bool collapseBefore = collapseOtherBarGroups;
+            listing.CheckboxLabeled("Colonist bar: only the map on screen shows its people", ref collapseOtherBarGroups,
+                "On (default): the bar draws only the people of the map you are looking at. Every other map and caravan becomes one small box labelled with its short name (three letters and two digits, like Cit01); click it to go there. Makes the game run faster with many colonists. Off: the normal bar. Note: the next and previous colonist keys then step through the people of the map on screen only.");
+            if (collapseBefore != collapseOtherBarGroups) InterfaceChanges.Patches.ColonistBarCollapsePatch.NoteCheckboxChanged(collapseOtherBarGroups);
             DoMinSurgerySkillRow(listing);
             listing.GapLine();
             bool wasOn = enlargeCurrentMapGroup;
