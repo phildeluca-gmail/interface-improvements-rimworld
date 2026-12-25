@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Logger = InterfaceChanges.Utility.Logger;
 
 namespace InterfaceChanges.Search
 {
@@ -14,12 +15,34 @@ namespace InterfaceChanges.Search
         // "The animals and wildlife should be on different tabs." Typing in one
         // leaves the other exactly as it was.
         //
-        // Static, so the text survives the tab being closed and reopened.
-        // Architecture 6.6 - the alternative needed a fifth Harmony patch just
-        // to throw a string away, and the box is drawn with the text still in
-        // it so nothing is hidden from the player.
+        // Cleared each time its tab opens (Q69.4, Q69.7), see ClearIfReopened.
         public static readonly QuickSearchWidget Animals = new QuickSearchWidget();
         public static readonly QuickSearchWidget Wildlife = new QuickSearchWidget();
+
+        private static int animalsFrame = -10;
+        private static int wildlifeFrame = -10;
+
+        // Called every time a tab's box is about to be drawn. A tab that was
+        // not drawn in the frame before has just been opened: no patch on the
+        // window's opening is needed. True when typed text was thrown away, so
+        // the caller has the rows rebuilt.
+        public static bool ClearIfReopened(QuickSearchWidget widget)
+        {
+            int frame = Time.frameCount;
+            bool animals = widget == Animals;
+            int last = animals ? animalsFrame : wildlifeFrame;
+            if (animals) animalsFrame = frame;
+            else wildlifeFrame = frame;
+
+            if (frame - last <= 1 || !widget.filter.Active)
+            {
+                return false;
+            }
+
+            Logger.Info("FILTER cleared on open: " + (animals ? "Animals" : "Wildlife") + ", was \"" + widget.filter.Text + "\"");
+            widget.Reset();
+            return true;
+        }
 
         // How much vertical room the box needs, and how far the table moves down
         // to give it. Read by BOTH window patches - the one that makes the room

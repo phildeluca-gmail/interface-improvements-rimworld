@@ -13,8 +13,9 @@ namespace InterfaceChanges.Patches
     // which builds one float-menu entry per recipe per body part when the
     // operation menu opens. For recipes that install a replacement part
     // (Recipe_InstallArtificialBodyPart / Recipe_InstallImplant) it appends
-    // " (N unassigned)": matching items on the map minus queued bills of
-    // the same recipe on every pawn on the map. ii-architecture.md section 44.
+    // " (N)": matching items on the map minus queued bills of the same
+    // recipe on every pawn on the map. Peg leg, wooden hand and wooden foot
+    // get no count. ii-architecture.md section 44.
     // Applied by hand so a missing target is logged instead of thrown.
     public static class SurgeryUnassignedPartsPatch
     {
@@ -28,6 +29,7 @@ namespace InterfaceChanges.Patches
         private static int pendingOptions;
         private static readonly HashSet<RecipeDef> pendingRecipes = new HashSet<RecipeDef>();
         private static int pendingUnassigned;
+        private static int pendingWooden;
         private static string lastSummary;
         private static float lastSummaryTime = -1000f;
 
@@ -61,6 +63,16 @@ namespace InterfaceChanges.Patches
                 {
                     return;
                 }
+                string who = pawn?.LabelShort ?? thingForMedBills.LabelShort;
+
+                // Their item is wood, so a count would only be the wood in stock.
+                string part = recipe.addsHediff?.defName;
+                if (part == "PegLeg" || part == "WoodenHand" || part == "WoodenFoot")
+                {
+                    StartSummary(who, index);
+                    pendingWooden++;
+                    return;
+                }
 
                 int perBill;
                 List<ThingDef> defs = InstalledItemDefs(recipe, out perBill);
@@ -72,21 +84,9 @@ namespace InterfaceChanges.Patches
                 int items = CountItems(map, defs);
                 int queued = CountQueued(map, recipe);
                 int unassigned = Mathf.Max(0, items - queued * perBill);
-                __result.Label = __result.Label + " (" + unassigned + " unassigned)";
+                __result.Label = __result.Label + " (" + unassigned + ")";
 
-                // index is 0 only for the first entry of a fresh menu build,
-                // but a non-install recipe may take index 0, so a new pawn or a
-                // pending flag cleared by FlushSummary also starts a new menu.
-                string who = pawn?.LabelShort ?? thingForMedBills.LabelShort;
-                if (!pending || index == 0 || pendingPawn != who)
-                {
-                    FlushSummary();
-                    pending = true;
-                    pendingPawn = who;
-                    pendingOptions = 0;
-                    pendingUnassigned = 0;
-                    pendingRecipes.Clear();
-                }
+                StartSummary(who, index);
                 pendingOptions++;
                 if (pendingRecipes.Add(recipe))
                 {
@@ -98,6 +98,24 @@ namespace InterfaceChanges.Patches
             {
                 Logger.Warning("SurgeryUnassignedPartsPatch failed: " + ex.Message);
             }
+        }
+
+        // index is 0 only for the first entry of a fresh menu build, but a
+        // non-install recipe may take index 0, so a new pawn or a pending flag
+        // cleared by FlushSummary also starts a new menu.
+        private static void StartSummary(string who, int index)
+        {
+            if (pending && index != 0 && pendingPawn == who)
+            {
+                return;
+            }
+            FlushSummary();
+            pending = true;
+            pendingPawn = who;
+            pendingOptions = 0;
+            pendingUnassigned = 0;
+            pendingWooden = 0;
+            pendingRecipes.Clear();
         }
 
         // The installed item. Install recipes inherit a medicine ingredient
@@ -114,7 +132,8 @@ namespace InterfaceChanges.Patches
             }
             pending = false;
             string summary = "Operation menu for " + pendingPawn + ": " + pendingOptions + " install options annotated across "
-                + pendingRecipes.Count + " recipes, " + pendingUnassigned + " unassigned parts in total.";
+                + pendingRecipes.Count + " recipes, " + pendingUnassigned + " unassigned parts in total, "
+                + pendingWooden + " wooden part options left without a count.";
             float now = Time.realtimeSinceStartup;
             if (summary == lastSummary && now - lastSummaryTime < RepeatWindowSeconds)
             {

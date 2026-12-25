@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using InterfaceChanges.Core;
 using InterfaceChanges.Dialogs;
+using InterfaceChanges.Naming;
 using InterfaceChanges.Utility;
 using RimWorld;
 using UnityEngine;
@@ -21,11 +22,99 @@ namespace InterfaceChanges.Bills
     // defs at startup by BillToolsStartup; no Harmony patch (section 13).
     public class CompBillTools : ThingComp
     {
+        // Names (ii-architecture.md section 57), saved inside the bench. A save
+        // loaded without this mod ignores them.
+        public string benchName;
+        private Dictionary<string, string> billNames;   // by Bill.GetUniqueLoadID()
+
+        public string BillName(Bill bill)
+        {
+            string name = null;
+            billNames?.TryGetValue(bill.GetUniqueLoadID(), out name);
+            return name;
+        }
+
+        public void SetBillName(Bill bill, string name)
+        {
+            if (name.NullOrEmpty())
+            {
+                billNames?.Remove(bill.GetUniqueLoadID());
+                return;
+            }
+            if (billNames == null) billNames = new Dictionary<string, string>();
+            billNames[bill.GetUniqueLoadID()] = name;
+        }
+
+        // "Name (electric smithy)". The info box, menus and messages all read this label.
+        public override string TransformLabel(string label)
+        {
+            return benchName.NullOrEmpty() ? label : benchName + " (" + label + ")";
+        }
+
+        public override void PostExposeData()
+        {
+            base.PostExposeData();
+            if (Scribe.mode == LoadSaveMode.Saving)
+            {
+                DropDeletedBills();
+                if (billNames != null && billNames.Count == 0) billNames = null;
+            }
+            Scribe_Values.Look(ref benchName, "iiBenchName");
+            if (Scribe.mode != LoadSaveMode.Saving || billNames != null)
+            {
+                Scribe_Collections.Look(ref billNames, "iiBillNames", LookMode.Value, LookMode.Value);
+            }
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            {
+                CleanLoaded();
+            }
+        }
+
+        private void DropDeletedBills()
+        {
+            BillStack stack = (parent as IBillGiver)?.BillStack;
+            if (stack == null) return;
+            // A pasted bill not yet drawn still has its name only on the object.
+            foreach (Bill bill in stack.Bills) Names.Commit(bill);
+            if (billNames == null) return;
+            var kept = new HashSet<string>(stack.Bills.Select(b => b.GetUniqueLoadID()));
+            foreach (string id in billNames.Keys.ToList())
+            {
+                if (!kept.Contains(id)) billNames.Remove(id);
+            }
+        }
+
+        private void CleanLoaded()
+        {
+            if (benchName != null)
+            {
+                benchName = Names.Tidy(benchName);
+                if (benchName.Length == 0) benchName = null;
+            }
+            if (billNames == null) return;
+            foreach (string id in billNames.Keys.ToList())
+            {
+                string name = Names.Tidy(billNames[id]);
+                if (name.Length == 0) billNames.Remove(id);
+                else billNames[id] = name;
+            }
+        }
+
         public override IEnumerable<Gizmo> CompGetGizmosExtra()
         {
             if (parent.Faction == Faction.OfPlayer && parent is IBillGiver && parent is Building)
             {
                 yield return new Command_BillTools(parent);
+                if (Find.Selector.NumSelected == 1)
+                {
+                    yield return new Command_Action
+                    {
+                        defaultLabel = "Rename",
+                        defaultDesc = "Name this bench. An empty name brings back the game's.",
+                        icon = TexButton.Rename,
+                        action = () => Find.WindowStack.Add(new Dialog_RenameNamed(new BenchNameTarget(this)))
+                    };
+                }
                 if (((IBillGiver)parent).BillStack.Count > 0)
                 {
                     yield return new Command_ClearWorkers(parent, BillWorkers.AnyToClearInSelection());

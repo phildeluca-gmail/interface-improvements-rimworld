@@ -50,6 +50,18 @@ namespace InterfaceChanges.Core
         // ii-architecture.md section 55 (Q215.1-A): other maps and caravans shrink to one labelled box. Default on.
         public bool collapseOtherBarGroups = true;
 
+        // ii-architecture.md section 30, Q70.4: default on.
+        public bool prisonersAlertEnabled = true;
+
+        // ii-architecture.md section 31, Q71.5: default on.
+        public bool drawTextBackgrounds = true;
+
+        // ii-architecture.md section 29, Q69.3: own setting, default on.
+        public bool ownerSearchEnabled = true;
+
+        // ii-architecture.md section 32, Q72.4: own setting, default on.
+        public bool pawnNoteEnabled = true;
+
         // ii-architecture.md section 47. Colony-wide, 0 = no limit.
         public int minSurgerySkill = 0;
         private string minSurgeryBuffer;
@@ -71,6 +83,10 @@ namespace InterfaceChanges.Core
             Scribe_Values.Look(ref showHealthBoxes, "showHealthBoxes", true);
             Scribe_Values.Look(ref solarFlareCountdown, "solarFlareCountdown", true);
             Scribe_Values.Look(ref collapseOtherBarGroups, "collapseOtherBarGroups", true);
+            Scribe_Values.Look(ref prisonersAlertEnabled, "prisonersAlertEnabled", true);
+            Scribe_Values.Look(ref drawTextBackgrounds, "drawTextBackgrounds", true);
+            Scribe_Values.Look(ref ownerSearchEnabled, "ownerSearchEnabled", true);
+            Scribe_Values.Look(ref pawnNoteEnabled, "pawnNoteEnabled", true);
             Scribe_Values.Look(ref minSurgerySkill, "minSurgerySkill", 0);
             minSurgerySkill = Mathf.Clamp(minSurgerySkill, 0, 20);
             Scribe_Values.Look(ref filterMessages, "filterMessages", true);
@@ -117,8 +133,16 @@ namespace InterfaceChanges.Core
                 "On (default): the weapon a pawn is holding stays in their hands; everything else is dropped. Weapons carried in the inventory are still dropped. Off: the equipped weapon is dropped too.");
             listing.CheckboxLabeled("Forbidden blueprints alert", ref forbiddenStructuresAlertEnabled,
                 "Adds an alert counting forbidden blueprints and frames (half-built) of your faction on every home map. Click it to jump through them.");
-            listing.CheckboxLabeled("Show unassigned replacement parts in the operation menu", ref showUnassignedParts,
-                "Adds \"(N unassigned)\" to install-bionic/prosthetic/implant operations: matching items on the map minus operations already queued for that recipe.");
+            listing.CheckboxLabeled("Prisoners here alert", ref prisonersAlertEnabled,
+                "Adds an alert counting the prisoners on the map you are looking at. Click it to go through them.");
+            listing.CheckboxLabeled("Grey background behind the resource list and alerts", ref drawTextBackgrounds,
+                "Draws the colonist bar's grey behind the resource list at the left and behind the alert lines on the right that have no colour of their own.");
+            listing.CheckboxLabeled("Filter box in the bed owner window", ref ownerSearchEnabled,
+                "Adds a box that narrows the pawns offered as owners by name. Owners stay listed.");
+            listing.CheckboxLabeled("Pawn note in the lower-left box", ref pawnNoteEnabled,
+                "With one pawn selected, the last line of the box holds a note of up to 30 characters. Click it to write; Enter saves, Escape cancels.");
+            listing.CheckboxLabeled("Show replacement part counts in the operation menu", ref showUnassignedParts,
+                "Adds \"(N)\" to install-bionic/prosthetic/implant operations: matching items on the map minus operations already queued for that recipe. Peg legs, wooden hands and wooden feet show none.");
             listing.CheckboxLabeled("Right-click a bed to assign the selected pawn as owner", ref assignOwnerFromMenu,
                 "With one pawn selected, right-clicking a bed with a free sleeping slot offers to make that pawn an owner. Greyed with the reason when the pawn cannot own it.");
             bool boxesBefore = showHealthBoxes;

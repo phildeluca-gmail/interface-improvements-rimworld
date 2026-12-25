@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HarmonyLib;
+using InterfaceChanges.Naming;
 using RimWorld;
 using Verse;
 
@@ -16,6 +17,7 @@ namespace InterfaceChanges.Bills
             var s = new SavedBill
             {
                 recipe = bill.recipe.defName,
+                name = Names.Of(bill),
                 suspended = bill.suspended,
                 ingredientSearchRadius = bill.ingredientSearchRadius,
                 skillRange = bill.allowedSkillRange.ToString(),

@@ -9,6 +9,7 @@ namespace InterfaceChanges.Bills
     public class SavedBill : IExposable
     {
         public string recipe;
+        public string name;          // the player's bill name, section 57
         public string repeatMode;
         public string storeMode;
         public int repeatCount;
@@ -36,6 +37,7 @@ namespace InterfaceChanges.Bills
         public void ExposeData()
         {
             Scribe_Values.Look(ref recipe, "recipe");
+            Scribe_Values.Look(ref name, "name");
             Scribe_Values.Look(ref repeatMode, "repeatMode");
             Scribe_Values.Look(ref storeMode, "storeMode");
             Scribe_Values.Look(ref repeatCount, "repeatCount");

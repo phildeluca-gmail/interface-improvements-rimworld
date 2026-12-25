@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
+using InterfaceChanges.Notes;
 using UnityEngine;
 using RimWorld;
 using Verse;
@@ -14,7 +15,8 @@ namespace InterfaceChanges.Patches
     // NumSelected != 1). This draws the selected pawns' names in that empty
     // body, as "Nickname - first name". Applied by hand, not by attribute,
     // so a missing target is logged instead of throwing out of PatchAll.
-    // See ic-architecture.md section 7.
+    // See ic-architecture.md section 7. With one pawn or corpse selected it
+    // draws the pawn note instead (section 32).
     public static class SelectionNamesPatch
     {
         private const float Margin = 12f;      // InspectPaneUtility.PaneInnerMargin
@@ -38,6 +40,13 @@ namespace InterfaceChanges.Patches
         public static void Postfix(Rect inRect)
         {
             List<object> selected = Find.Selector.SelectedObjects;
+            // One thing selected: the pawn note line, ii-architecture.md section 32.
+            Thing single = Find.Selector.SingleSelectedThing;
+            if (single != null)
+            {
+                NoteLine.Draw(inRect, single);
+                return;
+            }
             if (selected.Count < 2)
             {
                 return;

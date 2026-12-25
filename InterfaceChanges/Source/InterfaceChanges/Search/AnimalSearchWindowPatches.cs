@@ -82,6 +82,11 @@ namespace InterfaceChanges.Search
                 return;
             }
 
+            if (AnimalSearch.ClearIfReopened(widget))
+            {
+                __instance.Notify_PawnsChanged();
+            }
+
             // The two Actions are how the vanilla widget reports a change. Both
             // do the same thing here: tell the window its rows are stale so the
             // table recaches and reads the filtered Pawns getter again.

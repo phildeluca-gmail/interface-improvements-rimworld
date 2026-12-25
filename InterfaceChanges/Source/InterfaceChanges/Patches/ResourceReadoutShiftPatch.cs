@@ -1,5 +1,6 @@
 using System.Reflection;
 using HarmonyLib;
+using InterfaceChanges.Core;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -20,6 +21,12 @@ namespace InterfaceChanges.Patches
     {
         private const float ShiftX = 10f;
 
+        // ii-architecture.md section 31: the colour of the colonist bar's group
+        // frame (ColonistBarColonistDrawer.DrawGroupFrame, current map).
+        internal static readonly Color BoxColor = new Color(0.5f, 0.5f, 0.5f, 0.4f);
+        private static AccessTools.FieldRef<ResourceReadout, float> drawnHeight;
+        private static bool boxLogged;
+
         public static void Apply(Harmony harmony)
         {
             MethodInfo target = AccessTools.DeclaredMethod(typeof(ResourceReadout), "ResourceReadoutOnGUI");
@@ -29,6 +36,15 @@ namespace InterfaceChanges.Patches
                 return;
             }
 
+            try
+            {
+                drawnHeight = AccessTools.FieldRefAccess<ResourceReadout, float>("lastDrawnHeight");
+            }
+            catch (System.Exception ex)
+            {
+                Logger.Warning("ResourceReadoutShiftPatch: ResourceReadout.lastDrawnHeight not found, no grey box. " + ex.Message);
+            }
+
             harmony.Patch(target,
                 prefix: new HarmonyMethod(AccessTools.Method(typeof(ResourceReadoutShiftPatch), nameof(Prefix))),
                 finalizer: new HarmonyMethod(AccessTools.Method(typeof(ResourceReadoutShiftPatch), nameof(Finalizer))));
@@ -36,10 +52,40 @@ namespace InterfaceChanges.Patches
         }
 
         // __state carries the matrix to restore
-        public static void Prefix(out Matrix4x4 __state)
+        public static void Prefix(ResourceReadout __instance, out Matrix4x4 __state)
         {
             __state = GUI.matrix;
             GUI.matrix = __state * Matrix4x4.Translate(new Vector3(ShiftX, 0f, 0f));
+            DrawBox(__instance);
+        }
+
+        // One box for the whole list, drawn before it so the text is on top.
+        // The height is what the list drew last frame.
+        private static void DrawBox(ResourceReadout readout)
+        {
+            if (drawnHeight == null || !InterfaceChangesMod.Settings.drawTextBackgrounds
+                || Event.current.type != EventType.Repaint || Current.ProgramState != ProgramState.Playing
+                || Find.MainTabsRoot.OpenTab == MainButtonDefOf.Menu)
+            {
+                return;
+            }
+
+            // The same two rects ResourceReadoutOnGUI uses.
+            Rect rect = Prefs.ResourceReadoutCategorized
+                ? new Rect(2f, 7f, 124f, UI.screenHeight - 7 - 200f)
+                : new Rect(7f, 7f, 110f, UI.screenHeight - 7 - 200f);
+            rect.height = Mathf.Min(drawnHeight(readout), rect.height);
+            if (rect.height <= 0f)
+            {
+                return;
+            }
+
+            Widgets.DrawRectFast(rect, BoxColor);
+            if (!boxLogged)
+            {
+                boxLogged = true;
+                Logger.Info("BACKGROUND applied: resources");
+            }
         }
 
         public static void Finalizer(Matrix4x4 __state)

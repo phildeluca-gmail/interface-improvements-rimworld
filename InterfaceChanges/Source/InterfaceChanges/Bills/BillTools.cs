@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using InterfaceChanges.Core;
 using InterfaceChanges.Dialogs;
+using InterfaceChanges.Naming;
 using InterfaceChanges.Utility;
 using RimWorld;
 using Verse;
@@ -24,6 +25,7 @@ namespace InterfaceChanges.Bills
             public string recipeName;
             public RecipeDef recipe;
             public Func<Bill> make;
+            public string name;
         }
 
         public static int ClipboardCount
@@ -136,7 +138,8 @@ namespace InterfaceChanges.Bills
             {
                 recipeName = sb.recipe,
                 recipe = DefDatabase<RecipeDef>.GetNamedSilentFail(sb.recipe),
-                make = () => BillSnapshot.Restore(sb)
+                make = () => BillSnapshot.Restore(sb),
+                name = sb.name
             }).ToList();
             Apply(thing, "set \"" + set.name + "\"", list, replace, true);
         }
@@ -243,6 +246,10 @@ namespace InterfaceChanges.Bills
             {
                 if (stack.Count >= BillStack.MaxCount) { limit++; continue; }
                 stack.AddBill(kv.Value);
+                // Both need billStack. A clipboard bill's name came with its Clone;
+                // only a standard set carries one in the candidate.
+                Names.Commit(kv.Value);
+                if (!kv.Key.name.NullOrEmpty()) Names.Set(kv.Value, kv.Key.name);
                 // Our clipboard is not in BillUtility.GlobalBills, so nothing has
                 // validated it: this clears a dead pawn or a deleted stockpile.
                 // Needs billStack, which AddBill just set.

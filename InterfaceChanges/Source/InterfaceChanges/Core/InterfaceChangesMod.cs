@@ -41,6 +41,7 @@ namespace InterfaceChanges.Core
             Safely(nameof(SaveAndExitButtonPatch), () => SaveAndExitButtonPatch.Apply(harmony));
             Safely(nameof(TraderLetterPatch), () => TraderLetterPatch.Apply(harmony));
             Safely(nameof(TabCyclePatch), () => TabCyclePatch.Apply(harmony));
+            Safely(nameof(BillNamePatches), () => BillNamePatches.Apply(harmony));
             Safely("MessageFilter", () => InterfaceChanges.MessageKinds.MessageFilter.Apply(harmony));
             Safely("DropButtonCompat", Utility.DropButtonCompat.Evaluate);
             Logger.Info("Loaded.");
